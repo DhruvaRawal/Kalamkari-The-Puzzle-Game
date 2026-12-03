@@ -1,22 +1,13 @@
-import { randomBytes, randomUUID } from 'node:crypto';
-import {
-  BOT_NAME_PREFIX,
-  BOT_NAMES,
-  botThinkMs,
-  chooseBotAction,
-  createGame,
-  defaultGameConfig,
-  GameHost,
-  randomSeed,
-  sanitizeSettings,
-  type BotLevel,
-  type GameSettings,
-  type LobbyInfo,
-  type PlayerId,
-  type ServerMessage,
-} from '@kalamkari/shared';
+import { BOT_NAME_PREFIX, BOT_NAMES, botThinkMs, chooseBotAction, type BotLevel } from '../bot/bot';
+import { defaultGameConfig, sanitizeSettings, type GameSettings } from '../config/gameConfig';
+import { createGame } from '../engine/createGame';
+import { GameHost } from '../engine/host';
+import { randomSeed } from '../engine/rng';
+import type { PlayerId } from '../model/types';
+import type { LobbyInfo, ServerMessage } from '../protocol/messages';
+import { randomHex, timers } from './platform';
 
-/** Anything that can receive server messages (a WebSocket in production, a stub in tests). */
+/** Anything that can receive server messages (a WebSocket, a phone's LAN socket, a stub in tests). */
 export interface Connection {
   send(msg: ServerMessage): void;
 }
@@ -35,6 +26,8 @@ const BOT_STEP_MS = 250;
 
 export type RoomError = { code: string; message: string };
 const err = (code: string, message: string): RoomError => ({ code, message });
+const newId = () => randomHex(4);
+const newToken = () => randomHex(18);
 export const isRoomError = (x: Member | RoomError): x is RoomError => !('token' in x);
 
 /**
@@ -46,8 +39,8 @@ export class Room {
   private hostId: PlayerId | null = null;
   private settings: GameSettings = {};
   private game: GameHost | null = null;
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  private botTimer: ReturnType<typeof setInterval> | null = null;
+  private timer: unknown = null;
+  private botTimer: unknown = null;
   /** Per bot: when it may move next, and the situation it last reacted to. */
   private botDue = new Map<PlayerId, number>();
   private botSeen = new Map<PlayerId, string>();
@@ -75,7 +68,7 @@ export class Room {
     if (this.members.length >= defaultGameConfig.maxPlayers) return err('ROOM_FULL', 'That room is full.');
     // "BOT " marks computer players, so people can't take it.
     const clean = name.trim().replace(/^bot\s+/i, '').slice(0, 24) || `Player ${this.members.length + 1}`;
-    const member: Member = { id: randomUUID().slice(0, 8), name: clean, token: randomBytes(18).toString('base64url'), conn };
+    const member: Member = { id: newId(), name: clean, token: newToken(), conn };
     this.members.push(member);
     this.hostId ??= member.id;
     this.touch();
@@ -129,7 +122,7 @@ export class Room {
     const taken = new Set(this.members.map((m) => m.name));
     const free = BOT_NAMES.map((n) => BOT_NAME_PREFIX + n).filter((n) => !taken.has(n));
     const name = free.length ? free[Math.floor(Math.random() * free.length)] : `${BOT_NAME_PREFIX}${this.members.length + 1}`;
-    this.members.push({ id: randomUUID().slice(0, 8), name, token: randomBytes(18).toString('base64url'), conn: null, bot: 'medium' });
+    this.members.push({ id: newId(), name, token: newToken(), conn: null, bot: 'medium' });
     this.touch();
     this.broadcast();
     return null;
@@ -182,8 +175,7 @@ export class Room {
     this.game = new GameHost(res.state);
     for (const m of this.members) if (!m.conn && !m.bot) this.game.setConnected(m.id, false, this.clock());
     if (this.members.some((m) => m.bot)) {
-      this.botTimer = setInterval(() => this.stepBots(), BOT_STEP_MS);
-      this.botTimer.unref?.();
+      this.botTimer = timers.setInterval(() => this.stepBots(), BOT_STEP_MS);
     }
     this.schedule();
     this.broadcast();
@@ -242,12 +234,12 @@ export class Room {
   }
 
   private stopBots(): void {
-    if (this.botTimer) clearInterval(this.botTimer);
+    if (this.botTimer) timers.clearInterval(this.botTimer);
     this.botTimer = null;
   }
 
   dispose(): void {
-    if (this.timer) clearTimeout(this.timer);
+    if (this.timer) timers.clearTimeout(this.timer);
     this.timer = null;
     this.stopBots();
   }
@@ -280,11 +272,11 @@ export class Room {
 
   /** One timer, armed for the game's next deadline (auction close or turn timeout). */
   private schedule(): void {
-    if (this.timer) clearTimeout(this.timer);
+    if (this.timer) timers.clearTimeout(this.timer);
     this.timer = null;
     const due = this.game?.nextDeadline();
     if (due == null) return;
-    this.timer = setTimeout(() => this.tick(), Math.max(0, due - this.clock()) + 10);
+    this.timer = timers.setTimeout(() => this.tick(), Math.max(0, due - this.clock()) + 10);
   }
 
   private touch() {

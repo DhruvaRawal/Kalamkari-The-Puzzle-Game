@@ -4,7 +4,7 @@ import { GameScreen } from './features/game/GameScreen';
 import { Lobby, WaitingRoom } from './features/lobby/Lobby';
 import { app, connect, disconnect } from './state/session';
 import { useStore } from './state/store';
-import { loadSavedSession, WebSocketTransport } from './state/transport/WebSocketTransport';
+import { clearSavedSession, loadSavedSession, WebSocketTransport } from './state/transport/WebSocketTransport';
 
 function Toast() {
   const toast = useStore(app, (s) => s.toast);
@@ -41,14 +41,15 @@ export function App() {
   const view = useStore(app, (s) => s.view);
   const lobby = useStore(app, (s) => s.lobby);
 
-  // Rejoin an online seat after a reload.
+  // Rejoin an online (or nearby) seat after a reload.
   useEffect(() => {
     const saved = loadSavedSession();
-    if (saved && !app.get().transport) {
-      const t = new WebSocketTransport();
-      connect(t);
-      t.resume(saved);
-    }
+    if (!saved || app.get().transport) return;
+    // A LAN host's room lived in this page, so it ended with the reload.
+    if (saved.url?.startsWith('ws://127.0.0.1:')) return clearSavedSession();
+    const t = new WebSocketTransport(saved.url);
+    connect(t);
+    t.resume(saved);
   }, []);
 
   let screen;

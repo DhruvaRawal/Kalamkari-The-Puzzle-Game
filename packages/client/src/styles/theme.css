@@ -196,6 +196,11 @@ legend { font-weight: 700; padding: 0 0.3rem; }
 .bot-level:focus { border-color: var(--indigo); }
 .bot-remove { min-width: 36px; padding: 0.25rem 0.5rem; }
 .add-bot { justify-self: start; border-style: dashed; }
+.lan-searching { margin: 0; }
+.lan-manual summary { cursor: pointer; font-weight: 600; color: var(--indigo); min-height: 32px; }
+.lan-manual .join-row { margin-top: 0.5rem; flex-wrap: wrap; }
+.lan-manual .lan-code { flex: 0 0 6.5rem; }
+.lan-address { font-family: ui-monospace, Consolas, monospace; white-space: nowrap; }
 .rules-summary summary { cursor: pointer; font-weight: 700; color: var(--madder-dark); }
 .rules-summary ul { margin: 0.5rem 0 0; padding-left: 1.2rem; }
 

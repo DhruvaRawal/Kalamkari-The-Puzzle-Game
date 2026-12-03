@@ -1,4 +1,4 @@
-import { randomInt } from 'node:crypto';
+import { randomIndex, timers } from './platform';
 import { Room } from './Room';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I / O to avoid confusion with 1 / 0
@@ -6,17 +6,16 @@ const IDLE_MS = 30 * 60_000;
 
 export class RoomManager {
   private rooms = new Map<string, Room>();
-  private sweeper: ReturnType<typeof setInterval>;
+  private sweeper: unknown;
 
   constructor(private readonly clock: () => number = Date.now) {
-    this.sweeper = setInterval(() => this.sweep(), 60_000);
-    this.sweeper.unref?.();
+    this.sweeper = timers.setInterval(() => this.sweep(), 60_000);
   }
 
   create(): Room {
     let code: string;
     do {
-      code = Array.from({ length: 4 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+      code = Array.from({ length: 4 }, () => ALPHABET[randomIndex(ALPHABET.length)]).join('');
     } while (this.rooms.has(code));
     const room = new Room(code, this.clock);
     this.rooms.set(code, room);
@@ -42,7 +41,7 @@ export class RoomManager {
   }
 
   dispose(): void {
-    clearInterval(this.sweeper);
+    timers.clearInterval(this.sweeper);
     for (const room of this.rooms.values()) room.dispose();
     this.rooms.clear();
   }

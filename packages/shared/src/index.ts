@@ -19,3 +19,6 @@ export { piecesPerDesign, resolveCompletionWinners, resolveStalemateWinners } fr
 export * from './protocol/actions';
 export * from './protocol/messages';
 export * from './bot/bot';
+export * from './room/Room';
+export * from './room/RoomManager';
+export * from './room/connection';

@@ -1,7 +1,9 @@
-import { BOT_LEVEL_LABEL, BOT_LEVELS, defaultGameConfig, isBotLevel, type GameSettings, type LobbyInfo } from '@kalamkari/shared';
-import { useState } from 'preact/hooks';
+import { BOT_LEVEL_LABEL, BOT_LEVELS, defaultGameConfig, isBotLevel, WS_PATH, type GameSettings, type LobbyInfo } from '@kalamkari/shared';
+import { useEffect, useState } from 'preact/hooks';
+import { getLanBridge, lanUrl, parseLanAddress, type LanBridge, type LanGame } from '../../platform/lan';
 import { app, connect, disconnect, showToast } from '../../state/session';
 import { useStore } from '../../state/store';
+import { lanHost, startLanHost, stopLanHost } from '../../state/transport/LanHost';
 import { LocalTransport } from '../../state/transport/LocalTransport';
 import { WebSocketTransport } from '../../state/transport/WebSocketTransport';
 
@@ -134,9 +136,119 @@ function OnlineSetup() {
   );
 }
 
-/** Online waiting room: shown after create/join until the host starts. */
+/**
+ * Local-network play (the Android app): one phone hosts, the others on the same Wi-Fi or hotspot
+ * find it under "Nearby" or join by address. Everything after joining is the same as online.
+ */
+function NearbySetup({ bridge }: { bridge: LanBridge }) {
+  const [name, setName] = useState('');
+  const [games, setGames] = useState<LanGame[]>([]);
+  const [address, setAddress] = useState('');
+  const [code, setCode] = useState('');
+  const [settings, setSettings] = useState<GameSettings>({});
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => bridge.discover(setGames), [bridge]);
+
+  const named = () => {
+    if (name.trim()) return true;
+    showToast('Enter your name first.', 'error');
+    return false;
+  };
+  const join = (host: string, port: number, roomCode: string) => {
+    if (!named()) return;
+    const t = new WebSocketTransport(lanUrl(host, port, WS_PATH));
+    connect(t);
+    t.join(roomCode, name.trim());
+  };
+  const joinByAddress = (e: Event) => {
+    e.preventDefault();
+    const addr = parseLanAddress(address);
+    if (!addr) return showToast('Enter the address shown on the host’s screen, like 192.168.1.5:8787.', 'error');
+    join(addr.host, addr.port, code);
+  };
+  const host = async () => {
+    if (!named() || busy) return;
+    setBusy(true);
+    try {
+      const url = await startLanHost(bridge, name.trim());
+      const t = new WebSocketTransport(url, () => void stopLanHost());
+      connect(t);
+      t.create(name.trim(), settings);
+    } catch (err) {
+      await stopLanHost();
+      showToast(`Could not start hosting: ${(err as Error).message}`, 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div class="card lobby-card">
+      <h2>Nearby</h2>
+      <p class="muted">Each player uses their own phone, on the same Wi-Fi or hotspot. One player hosts.</p>
+      <label class="field">
+        Your name
+        <input value={name} maxLength={24} placeholder="e.g. Meera" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+      </label>
+      <fieldset>
+        <legend>Games nearby</legend>
+        {games.length ? (
+          <ul class="lobby-players lan-games">
+            {games.map((g) => (
+              <li key={g.id}>
+                <span class="lobby-player-name">
+                  {g.name}’s game <span class="tag">{g.code}</span>
+                </span>
+                <button class="btn btn--small" onClick={() => join(g.host, g.port, g.code)}>
+                  Join
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p class="muted lan-searching" role="status">
+            Looking for games on this network…
+          </p>
+        )}
+        <details class="lan-manual">
+          <summary>Join by address</summary>
+          <form class="join-row" onSubmit={joinByAddress}>
+            <label class="field">
+              Host address
+              <input value={address} inputMode="url" placeholder="192.168.1.5:8787" onInput={(e) => setAddress((e.target as HTMLInputElement).value)} />
+            </label>
+            <label class="field lan-code">
+              Room code
+              <input
+                value={code}
+                maxLength={4}
+                autoCapitalize="characters"
+                placeholder="ABCD"
+                onInput={(e) => setCode((e.target as HTMLInputElement).value.toUpperCase())}
+              />
+            </label>
+            <button class="btn" type="submit" disabled={!address.trim() || code.trim().length !== 4}>
+              Join
+            </button>
+          </form>
+        </details>
+      </fieldset>
+      <div class="divider">
+        <span>or</span>
+      </div>
+      <SettingsFields value={settings} onChange={setSettings} />
+      <button class="btn btn--primary btn--large" disabled={busy} onClick={host}>
+        {busy ? 'Starting…' : 'Host a game'}
+      </button>
+    </div>
+  );
+}
+
+/** Online / nearby waiting room: shown after create/join until the host starts. */
 export function WaitingRoom({ transport, lobby }: { transport: WebSocketTransport; lobby: LobbyInfo | null }) {
   const status = useStore(app, (s) => s.status);
+  const hosting = useStore(lanHost, (s) => s.hosting);
   if (!lobby) {
     return (
       <div class="card lobby-card">
@@ -155,7 +267,26 @@ export function WaitingRoom({ transport, lobby }: { transport: WebSocketTranspor
       <h2>
         Room <span class="room-code">{lobby.code}</span>
       </h2>
-      <p class="muted">Share this code. {lobby.minPlayers}–{lobby.maxPlayers} players.</p>
+      {hosting ? (
+        <p class="muted">
+          Players on the same Wi-Fi will find this game under <strong>Nearby</strong>. Or they can join by address{' '}
+          {hosting.addresses.length ? (
+            hosting.addresses.map((a, i) => (
+              <>
+                {i > 0 && ' or '}
+                <strong class="lan-address">
+                  {a}:{hosting.port}
+                </strong>
+              </>
+            ))
+          ) : (
+            <strong>(no Wi-Fi address found: are you connected?)</strong>
+          )}{' '}
+          with this code. {lobby.minPlayers}–{lobby.maxPlayers} players.
+        </p>
+      ) : (
+        <p class="muted">Share this code. {lobby.minPlayers}–{lobby.maxPlayers} players.</p>
+      )}
       <ul class="lobby-players">
         {lobby.players.map((p) => (
           <li class={p.bot ? 'is-bot' : undefined}>
@@ -211,6 +342,8 @@ export function WaitingRoom({ transport, lobby }: { transport: WebSocketTranspor
 
 export function Lobby() {
   const [tab, setTab] = useState<'local' | 'online'>('local');
+  // In the Android app the native shell provides LAN play, which replaces online play.
+  const lan = getLanBridge();
   return (
     <main class="lobby">
       <div class="hero">
@@ -223,10 +356,10 @@ export function Lobby() {
           This device
         </button>
         <button role="tab" aria-selected={tab === 'online'} class={`tab${tab === 'online' ? ' is-active' : ''}`} onClick={() => setTab('online')}>
-          Online
+          {lan ? 'Nearby' : 'Online'}
         </button>
       </div>
-      {tab === 'local' ? <LocalSetup /> : <OnlineSetup />}
+      {tab === 'local' ? <LocalSetup /> : lan ? <NearbySetup bridge={lan} /> : <OnlineSetup />}
       <details class="card rules-summary">
         <summary>How to play</summary>
         <ul>

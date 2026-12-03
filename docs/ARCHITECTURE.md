@@ -92,13 +92,21 @@ TransportEvent = view | error | status | handoff
   view until `acknowledgeHandoff()` is called. That's the "pass the device" curtain.
 * **WebSocketTransport** talks to the server: create/join a room with a 4-letter code, then a resume
   token kept in `localStorage` for reconnects, with exponential backoff. It never emits `handoff`.
+* **LAN hosting** (`LanHost.ts`, Android app only): when a native shell provides
+  `window.kalamkariLan` (`platform/lan.ts`), the lobby offers **Nearby** instead of **Online**. The
+  hosting phone runs a `RoomManager` and `handleConnection` in the page, behind the shell's WebSocket
+  server; every player, the host included, then uses an ordinary `WebSocketTransport`. On the web the
+  bridge is absent and nothing changes. The shell lives in the separate Android repo.
 
 The game UI only knows `Transport`. The lobby is the only place that chooses which one to build.
 
-## 4. Server
+## 4. Rooms and server
 
-* `rooms/RoomManager.ts`: creates rooms, generates join codes and tokens, removes idle rooms.
-* `rooms/Room.ts`: lobby (seats, host, settings), then a `GameHost`. After every accepted action it
+Rooms live in `shared/src/room` so a phone can host a LAN game with the same code as the server.
+They use only `platform.ts` (timers and Web Crypto), never Node or DOM APIs.
+
+* `room/RoomManager.ts`: creates rooms, generates join codes and tokens, removes idle rooms.
+* `room/Room.ts`: lobby (seats, host, settings), then a `GameHost`. After every accepted action it
   sends **each socket its own projection**. It schedules one `setTimeout` for the host's next deadline
   (auction end or turn timeout) instead of polling.
 * **Bots** (`shared/src/bot/bot.ts`): `chooseBotAction(view, now, level)` returns one move at a
@@ -106,8 +114,9 @@ The game UI only knows `Transport`. The lobby is the only place that chooses whi
   seats bots as members without a socket and, while a game with bots is on, checks every 250 ms
   whether a bot is due to move. Each bot pauses before reacting (Easy 2.5–4.5 s, Medium 1.5–3 s,
   Hard 0.8–1.6 s) so people can follow along.
-* `transport/ws.ts`: parses and validates messages (`protocol/messages.ts`), applies rate limiting
-  and message size limits, and maps sockets to players.
+* `room/connection.ts`: `handleConnection` parses and validates one socket's messages
+  (`protocol/messages.ts`), applies rate limiting and maps the socket to a player.
+* Server `transport/ws.ts`: the `ws` WebSocket server, with message size limits, feeding `handleConnection`.
 * The server also serves `packages/client/dist` in production, so a single port handles everything.
 
 ## 5. Client
@@ -115,7 +124,8 @@ The game UI only knows `Transport`. The lobby is the only place that chooses whi
 ```
 state/store.ts           tiny external store + useStore(selector) hook
 state/session.ts         binds a Transport to the store
-state/transport/*        Transport.ts, LocalTransport.ts, WebSocketTransport.ts
+state/transport/*        Transport.ts, LocalTransport.ts, WebSocketTransport.ts, LanHost.ts
+platform/lan.ts          the LAN bridge a native shell may provide (Android app)
 components/              presentational, reusable
   PieceShape             THE piece renderer: svg path from buildPiecePath + clipPath image;
                          props: faceDown, locked, rotation, size, highlight

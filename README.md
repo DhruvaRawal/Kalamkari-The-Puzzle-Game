@@ -8,6 +8,8 @@ design wins.
 * **Pass & play**: one device, with a privacy curtain between turns.
 * **Online**: rooms with 4-letter join codes, per-player hidden information, and reconnect. The host
   can fill empty seats with bots (Easy, Medium or Hard).
+* **Nearby** (Android app only): the same multiplayer over Wi-Fi or a hotspot, with one phone as the
+  host. The app is built from this repo by the separate Android repo; see [Architecture](docs/ARCHITECTURE.md#3-transports).
 
 Docs: [Rules](docs/RULES.md) · [Architecture](docs/ARCHITECTURE.md)
 
@@ -67,7 +69,7 @@ npm test
 npm run typecheck
 ```
 
-`npm test` runs 84 Vitest tests:
+`npm test` runs 86 Vitest tests:
 
 * `jigsaw.test.ts`: the edge matrix (interior seams are tab↔socket, borders are flat, 4 of each
   archetype), generated layouts, and `buildPiecePath`.
@@ -80,6 +82,8 @@ npm run typecheck
   easy over 20 games each.
 * `server.test.ts`: real WebSocket rooms, projection per socket, anti-spoofing, reconnect,
   server-side auction timers, and adding and playing against bots.
+* `lan.test.ts`: a phone hosting a LAN room (with a stand-in for the native server), another phone
+  joining and starting a game, the host leaving, and typed-in addresses.
 
 ## Controls
 
@@ -135,9 +139,9 @@ settings: fixed-count visibility, rotated dealing, and the turn timer.
 ## Project layout
 
 ```
-packages/shared   pure TS engine: config, model, reducer + rules, projection, selectors, GameHost, protocol
-packages/client   Vite + Preact UI; LocalTransport (hotseat) and WebSocketTransport (online)
-packages/server   Node http + ws: rooms, per-player projection, timers, reconnect, static hosting
+packages/shared   pure TS engine: config, model, reducer + rules, projection, selectors, GameHost, protocol, rooms
+packages/client   Vite + Preact UI; LocalTransport (hotseat), WebSocketTransport (online), LanHost (Nearby)
+packages/server   Node http + ws around the shared rooms, static hosting
 docs/             RULES, ARCHITECTURE
 ```
 

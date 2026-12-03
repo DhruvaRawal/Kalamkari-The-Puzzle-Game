@@ -2,7 +2,7 @@ import { createReadStream, existsSync, statSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RoomManager } from './rooms/RoomManager';
+import { RoomManager } from '@kalamkari/shared';
 import { attachWebSockets } from './transport/ws';
 
 const here = dirname(fileURLToPath(import.meta.url));

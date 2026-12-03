@@ -17,6 +17,8 @@ export interface SavedSession {
   code: string;
   token: string;
   playerId: PlayerId;
+  /** The server this seat lives on (absent: this page's own server). */
+  url?: string;
 }
 
 export function loadSavedSession(): SavedSession | null {
@@ -36,6 +38,8 @@ function saveSession(s: SavedSession | null) {
     /* storage unavailable: reconnect after reload won't work, play continues */
   }
 }
+
+export const clearSavedSession = () => saveSession(null);
 
 const defaultUrl = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${WS_PATH}`;
 
@@ -57,7 +61,11 @@ export class WebSocketTransport implements Transport {
     status: { type: 'status', status: 'connecting' },
   };
 
-  constructor(private readonly url = defaultUrl()) {}
+  constructor(
+    private readonly url = defaultUrl(),
+    /** Runs once when the player leaves (a LAN host uses it to stop hosting). */
+    private readonly onDispose?: () => void,
+  ) {}
 
   get playerId(): PlayerId | null {
     return this.session?.playerId ?? null;
@@ -117,6 +125,7 @@ export class WebSocketTransport implements Transport {
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ t: 'leave' }));
     this.socket?.close();
     saveSession(null);
+    this.onDispose?.();
   }
 
   private begin(intro: ClientMessage) {
@@ -162,7 +171,7 @@ export class WebSocketTransport implements Transport {
     }
     switch (msg.t) {
       case 'welcome':
-        this.session = { code: msg.code, token: msg.token, playerId: msg.playerId };
+        this.session = { code: msg.code, token: msg.token, playerId: msg.playerId, url: this.url };
         saveSession(this.session);
         this.emit({ type: 'status', status: 'online' });
         break;
