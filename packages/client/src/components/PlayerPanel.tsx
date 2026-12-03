@@ -4,11 +4,18 @@ import { Avatar, avatarName } from './Avatar';
 import { Coin } from './Coin';
 
 /** Everyone at the table: avatar + turn ring, coins, pieces, fixed count (if shown) and whose turn it is. */
-export function PlayerPanel({ view, now }: { view: PlayerView; now: number }) {
+export function PlayerPanel({ view, now, onLeave }: { view: PlayerView; now: number; onLeave?: () => void }) {
   const fixedTotal = view.layout.rows * view.layout.cols;
   return (
     <section class="card players" aria-label="Players">
-      <h2 class="card-title">Players</h2>
+      <div class="card-head">
+        <h2 class="card-title">Players</h2>
+        {onLeave && (
+          <button class="btn btn--small btn--ghost leave-game" onClick={onLeave}>
+            Leave game
+          </button>
+        )}
+      </div>
       <ul class="player-list">
         {view.players.map((p) => {
           const isTurn = view.phase === 'playing' && view.turn.playerId === p.id;

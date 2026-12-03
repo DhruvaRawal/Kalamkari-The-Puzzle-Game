@@ -110,6 +110,9 @@ h1, h2, h3, .card-title { font-family: Georgia, 'Times New Roman', serif; color:
 h1 { font-size: clamp(2.2rem, 8vw, 3.6rem); margin: 0; letter-spacing: 0.04em; }
 h2 { font-size: 1.25rem; margin: 0 0 0.5rem; }
 .card-title { font-size: 1.05rem; margin: 0 0 0.5rem; }
+/* A card title with a small action on the right (e.g. Players · Leave game). */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.5rem; }
+.card-head .card-title { margin: 0; }
 .muted { color: var(--ink-soft); font-size: 0.9rem; }
 .error-text { color: var(--bad); font-weight: 600; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

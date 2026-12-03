@@ -67,6 +67,11 @@ export class WebSocketTransport implements Transport {
     private readonly onDispose?: () => void,
   ) {}
 
+  /** This device hosts the game (Nearby play): leaving ends it for everyone. For labels only. */
+  get hosting(): boolean {
+    return !!this.onDispose;
+  }
+
   get playerId(): PlayerId | null {
     return this.session?.playerId ?? null;
   }

@@ -1,5 +1,6 @@
 import type { HandPieceView, JigsawLayout } from '@kalamkari/shared';
 import type { JSX } from 'preact';
+import { useEffect, useRef } from 'preact/hooks';
 import { usePieceDrag, type DropInfo } from '../features/placement/dragDrop';
 import { pieceLabel } from '../utils/format';
 import { PieceShape } from './PieceShape';
@@ -38,6 +39,18 @@ export function Piece(p: PieceProps) {
   });
   const { ref, rotation } = p.piece;
 
+  // Pieces work from pointer events alone. Stop the click a phone adds after a tap: it would land
+  // on whatever the tap just opened (the sell dialog) and close or press it. Added directly (not as
+  // a JSX prop) so it is never passive and always uses the real "touchend" name.
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = el.current;
+    if (!node) return;
+    const stopClick = (e: TouchEvent) => e.cancelable && e.preventDefault();
+    node.addEventListener('touchend', stopClick, { passive: false });
+    return () => node.removeEventListener('touchend', stopClick);
+  }, []);
+
   const onKeyDown = (e: KeyboardEvent) => {
     const step = e.shiftKey ? 4 : 1;
     switch (e.key) {
@@ -75,6 +88,7 @@ export function Piece(p: PieceProps) {
       role="button"
       aria-pressed={p.selected}
       aria-label={pieceLabel(ref, rotation, p.ownDesignId, p.piece.pieceClass)}
+      ref={el}
       onPointerDown={onPointerDown as unknown as JSX.PointerEventHandler<HTMLDivElement>}
       onKeyDown={onKeyDown}
       onFocus={p.onFocus}

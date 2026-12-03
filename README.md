@@ -97,7 +97,7 @@ npm run typecheck
 
 A ★ marks pieces that belong to your own design. The **Design visibility** slider under your board
 sets how strongly the picture shows through the empty slots. The ring around the active player's
-avatar is the turn clock. If someone beats your top bid, an **Outbid!** pop-up tells you. On phones the game goes fullscreen while you play (no status bar); Back leaves fullscreen and the game carries on. The ☾/☀ button in the top-right corner switches between light and dark mode.
+avatar is the turn clock. If someone beats your top bid, an **Outbid!** pop-up tells you. **Leave game** (top of the Players card) asks first, then takes you back to the lobby. On phones the game goes fullscreen while you play (no status bar); Back leaves fullscreen and the game carries on. The ☾/☀ button in the top-right corner switches between light and dark mode.
 It follows your system setting until you pick one, and remembers your choice on that device.
 
 ## Customising

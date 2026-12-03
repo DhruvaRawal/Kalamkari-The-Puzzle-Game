@@ -12,6 +12,7 @@ import { TurnBanner } from '../../components/TurnBanner';
 import { useGameView } from '../../hooks/useGameView';
 import { useNow } from '../../hooks/useNow';
 import { acknowledgeHandoff, app, disconnect, dispatch } from '../../state/session';
+import type { Transport } from '../../state/transport/Transport';
 import { useStore } from '../../state/store';
 import { designName, pieceLabel, rotationLabel } from '../../utils/format';
 import { useTrayLayout, type TrayPos } from '../../utils/trayLayout';
@@ -21,6 +22,7 @@ import { DragLayer } from '../placement/DragLayer';
 import { attemptPlace, rotatePiece } from '../placement/placement';
 import { GameLog } from './GameLog';
 import { GameOver } from './GameOver';
+import { LeaveConfirm } from './LeaveConfirm';
 import { OutbidAlert, useOutbidAlert } from '../auction/OutbidAlert';
 import { TurnAlert, useTurnAlert } from './TurnAlert';
 
@@ -68,13 +70,15 @@ export function GameScreen() {
   if (!view || !transport) return <p class="loading">Loading game…</p>;
   return (
     <>
-      <GameTable view={view} bidders={transport.controllablePlayers()} />
+      <GameTable view={view} transport={transport} />
       {handoff && <PrivacyCurtain name={handoff.name} onReveal={acknowledgeHandoff} />}
     </>
   );
 }
 
-function GameTable({ view, bidders }: { view: PlayerView; bidders: string[] }) {
+function GameTable({ view, transport }: { view: PlayerView; transport: Transport }) {
+  const bidders = transport.controllablePlayers();
+  const [leaving, setLeaving] = useState(false);
   const me = view.me;
   const timersActive = view.phase === 'playing';
   const now = useNow(timersActive);
@@ -207,7 +211,7 @@ function GameTable({ view, bidders }: { view: PlayerView; bidders: string[] }) {
       />
 
       <div class="side">
-        <PlayerPanel view={view} now={now} />
+        <PlayerPanel view={view} now={now} onLeave={view.phase === 'playing' ? () => setLeaving(true) : undefined} />
         <AuctionHouse view={view}>
           <BidPanel view={view} now={now} bidders={bidders} onBid={(playerId, amount) => dispatch({ type: 'BID', amount, playerId })} />
         </AuctionHouse>
@@ -354,6 +358,7 @@ function GameTable({ view, bidders }: { view: PlayerView; bidders: string[] }) {
         />
       )}
       {view.phase === 'ended' && <GameOver view={view} onLeave={disconnect} />}
+      {leaving && view.phase === 'playing' && <LeaveConfirm transport={transport} onLeave={disconnect} onStay={() => setLeaving(false)} />}
     </div>
   );
 }
