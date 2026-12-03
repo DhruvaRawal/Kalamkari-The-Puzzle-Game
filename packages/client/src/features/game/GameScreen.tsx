@@ -1,3 +1,4 @@
+import { useGameFullscreen } from '../../platform/fullscreen';
 import { availableActions, type HandPieceView, type PieceId, type PlayerView, type Slot } from '@kalamkari/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { AuctionHouse } from '../../components/AuctionHouse';
@@ -60,6 +61,7 @@ function useTrayCellSize(): number {
 }
 
 export function GameScreen() {
+  useGameFullscreen();
   const view = useGameView();
   const transport = useStore(app, (s) => s.transport);
   const handoff = useStore(app, (s) => s.handoff);
@@ -308,6 +310,7 @@ function GameTable({ view, bidders }: { view: PlayerView; bidders: string[] }) {
                 size={cell}
                 selected={selected === piece.id || kb?.pieceId === piece.id}
                 lifted={draggingId === piece.id}
+                tapOnly={sellMode}
                 slotAt={slotAt}
                 onSelect={() => {
                   setSelected(piece.id);

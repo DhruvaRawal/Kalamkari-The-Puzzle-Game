@@ -32,6 +32,8 @@ export interface DropInfo {
 export interface PieceDragOptions {
   pieceId: PieceId;
   disabled?: boolean;
+  /** Choosing, not moving (e.g. picking a piece to sell): every press is a tap, never a drag or double-tap. */
+  tapOnly?: boolean;
   onTap?: () => void;
   onDoubleTap?: () => void;
   /** Hover feedback while dragging. */
@@ -39,7 +41,8 @@ export interface PieceDragOptions {
   onDrop: (info: DropInfo) => void;
 }
 
-const DRAG_THRESHOLD = 6;
+/** How far a press may wander and still count as a tap. Fingers wobble more than mice. */
+const DRAG_THRESHOLD = { mouse: 6, touch: 14 };
 const DOUBLE_TAP_MS = 320;
 
 /**
@@ -61,9 +64,12 @@ export function usePieceDrag(opts: PieceDragOptions) {
     const startY = e.clientY;
     let dragging = false;
     el.setPointerCapture(e.pointerId);
+    const tapOnly = !!optsRef.current.tapOnly;
+    const threshold = e.pointerType === 'mouse' ? DRAG_THRESHOLD.mouse : DRAG_THRESHOLD.touch;
 
     const move = (ev: PointerEvent) => {
-      if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) < DRAG_THRESHOLD) return;
+      if (tapOnly) return;
+      if (!dragging && Math.hypot(ev.clientX - startX, ev.clientY - startY) < threshold) return;
       dragging = true;
       const x = ev.clientX - grabX;
       const y = ev.clientY - grabY;
@@ -83,6 +89,11 @@ export function usePieceDrag(opts: PieceDragOptions) {
       const { x, y, box } = dragStore.get();
       dragStore.set({ pieceId: null, hoverSlot: null });
       if (cancelled) return;
+      if (tapOnly) {
+        lastTap.current = 0;
+        optsRef.current.onTap?.();
+        return;
+      }
       if (dragging) {
         optsRef.current.onDrop({ pieceId: optsRef.current.pieceId, cx: x + box / 2, cy: y + box / 2, left: x, top: y, box });
         return;

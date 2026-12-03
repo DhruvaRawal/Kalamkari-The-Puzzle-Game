@@ -10,6 +10,8 @@ export interface PieceProps {
   ownDesignId?: string;
   size: number;
   selected?: boolean;
+  /** Picking a piece (sell mode): a press always selects it, no drag or double-tap rotate. */
+  tapOnly?: boolean;
   /** Being dragged: leave a faint placeholder behind. */
   lifted?: boolean;
   style?: JSX.CSSProperties;
@@ -28,6 +30,7 @@ export interface PieceProps {
 export function Piece(p: PieceProps) {
   const { onPointerDown } = usePieceDrag({
     pieceId: p.piece.id,
+    tapOnly: p.tapOnly,
     slotAt: p.slotAt,
     onTap: p.onSelect,
     onDoubleTap: () => p.onRotate(1),
