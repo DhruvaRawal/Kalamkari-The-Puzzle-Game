@@ -48,6 +48,7 @@ export function projectStateFor(state: GameState, viewerId: PlayerId | null): Pl
       id: auction.id,
       sellerId: auction.sellerId,
       pieceClass: auction.pieceClass,
+      edges: auction.edges,
       payout: auction.payout,
       highBid: auction.highBid && { playerId: auction.highBid.playerId, amount: auction.highBid.amount },
       bidCount: auction.bidCount,

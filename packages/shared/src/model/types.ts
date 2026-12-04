@@ -59,6 +59,8 @@ export interface AuctionState {
   pieceId: PieceId;
   sellerId: PlayerId;
   pieceClass: PieceClass;
+  /** The piece's outline, turned the way the seller held it. Public: bidders see the shape, not the picture. */
+  edges: PieceEdges;
   payout: number;
   highBid: Bid | null;
   bidCount: number;
@@ -164,6 +166,7 @@ export interface AuctionView {
   id: number;
   sellerId: PlayerId;
   pieceClass: PieceClass;
+  edges: PieceEdges;
   payout: number;
   highBid: { playerId: PlayerId; amount: number } | null;
   bidCount: number;

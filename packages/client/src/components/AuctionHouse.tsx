@@ -24,15 +24,15 @@ export function AuctionHouse({ view, children }: { view: PlayerView; children?: 
           <div class="auction-piece">
             <PieceShape
               size={64}
-              edges={['flat', 'flat', 'flat', 'flat']}
+              edges={auction.edges}
               row={0}
               col={0}
               rows={1}
               cols={1}
               faceDown
-              faceDownLabel={classLabel(auction.pieceClass)}
-              title={`Face-down ${classLabel(auction.pieceClass).toLowerCase()} piece`}
+              title={`Face-down ${classLabel(auction.pieceClass).toLowerCase()} piece, shown as the seller held it`}
             />
+            <span class="auction-piece-label">{classLabel(auction.pieceClass)}</span>
           </div>
           <div class="auction-info">
             <p>

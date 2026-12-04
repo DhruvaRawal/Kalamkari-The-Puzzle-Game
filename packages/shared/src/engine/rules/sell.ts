@@ -1,5 +1,6 @@
 import type { GameConfig } from '../../config/gameConfig';
 import { parsePieceId, pieceClassAt } from '../../model/piece';
+import { rotateEdges } from '../../model/piecePath';
 import type { GameState, PieceClass, PieceId, PlayerId } from '../../model/types';
 import { gameError, type ErrorCode, type GameError } from '../errors';
 import { appendLog, findPlayer, takeFromHand, updatePlayer } from '../util';
@@ -55,6 +56,8 @@ export function applySell(state: GameState, playerId: PlayerId, pieceId: PieceId
   });
   if (blocked) return gameError(blocked);
 
+  const { row, col } = parsePieceId(pieceId);
+  const edges = rotateEdges(state.layout.cells[row][col], state.rotations[pieceId] ?? 0);
   let s = takeFromHand(state, playerId, pieceId);
   s = updatePlayer(s, playerId, (p) => ({ ...p, coins: p.coins + payout }));
   s = {
@@ -66,6 +69,7 @@ export function applySell(state: GameState, playerId: PlayerId, pieceId: PieceId
       pieceId,
       sellerId: playerId,
       pieceClass,
+      edges,
       payout,
       highBid: null,
       bidCount: 0,

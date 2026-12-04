@@ -50,6 +50,17 @@ describe('projectStateFor', () => {
     expectNoLeaks(s);
   });
 
+  it('shows bidders the outline of the sold piece, turned the way the seller held it', () => {
+    let s = newGame(2);
+    const seller = current(s);
+    const pieceId = player(s, seller).hand[0];
+    const [, row, col] = pieceId.split(':').map(Number);
+    s = act(s, { type: 'ROTATE', playerId: seller, pieceId, rotation: 1, now: T0 });
+    s = act(s, { type: 'SELL', playerId: seller, pieceId, now: T0 });
+    const [top, right, bottom, left] = s.layout.cells[row][col];
+    expect(projectStateFor(s, others(s, seller)[0]).auction!.edges).toEqual([left, top, right, bottom]);
+  });
+
   it('designs stay secret even after the game ends', () => {
     let s = newGame(2);
     s = { ...s, bank: { ...s.bank, pool: [] } };

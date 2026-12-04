@@ -24,6 +24,7 @@ import { attemptPlace, rotatePiece } from '../placement/placement';
 import { GameLog } from './GameLog';
 import { GameOver } from './GameOver';
 import { LeaveConfirm } from './LeaveConfirm';
+import { AuctionAlert, useAuctionAlert } from '../auction/AuctionAlert';
 import { OutbidAlert, useOutbidAlert } from '../auction/OutbidAlert';
 import { TurnAlert, useTurnAlert } from './TurnAlert';
 
@@ -77,6 +78,7 @@ function GameTable({ view, transport }: { view: PlayerView; transport: Transport
   const [designOpacity, setDesignOpacity] = useDesignOpacity();
   const [turnAlert, dismissTurnAlert] = useTurnAlert(view);
   const [outbid, dismissOutbid] = useOutbidAlert(view, bidders);
+  const [auctionAlert, dismissAuctionAlert] = useAuctionAlert(view, bidders);
 
   const [selected, setSelected] = useState<PieceId | null>(null);
   const [sellMode, setSellMode] = useState(false);
@@ -184,7 +186,7 @@ function GameTable({ view, transport }: { view: PlayerView; transport: Transport
   const total = view.layout.rows * view.layout.cols;
 
   return (
-    <div class={`game${turnAlert ? ' turn-fresh' : ''}${outbid ? ' outbid-fresh' : ''}`}>
+    <div class={`game${turnAlert ? ' turn-fresh' : ''}${outbid || auctionAlert ? ' outbid-fresh' : ''}`}>
       <TurnBanner
         view={view}
         now={now}
@@ -330,6 +332,7 @@ function GameTable({ view, transport }: { view: PlayerView; transport: Transport
       <DragLayer view={view} />
       <TurnAlert alert={turnAlert} onDismiss={dismissTurnAlert} />
       <OutbidAlert alert={outbid} onDismiss={dismissOutbid} />
+      <AuctionAlert alert={auctionAlert} onDismiss={dismissAuctionAlert} />
 
       {sellPiece && (
         <SellConfirm

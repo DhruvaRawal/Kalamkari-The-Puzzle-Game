@@ -7,8 +7,6 @@ export const S = 100;
 export const M = Math.ceil(KNOB_REACH * S) + 2;
 export const PADDED = S + 2 * M;
 
-const FLAT: PieceEdges = ['flat', 'flat', 'flat', 'flat'];
-
 /**
  * The full design picture in board units, positioned so cell (row, col) sits at the origin.
  * Falls back to a generated pattern when the image is missing or fails to load.
@@ -57,7 +55,6 @@ export interface PieceGlyphProps {
   cols: number;
   rotation?: Rotation;
   faceDown?: boolean;
-  faceDownLabel?: string;
   locked?: boolean;
   highlight?: 'hover' | 'selected' | 'error' | null;
 }
@@ -65,8 +62,7 @@ export interface PieceGlyphProps {
 /** The piece drawn in board units at the origin, as an SVG <g>. */
 export function PieceGlyph(p: PieceGlyphProps) {
   const clip = useId();
-  const edges = p.faceDown ? FLAT : p.edges;
-  const d = buildPiecePath(edges, S);
+  const d = buildPiecePath(p.edges, S);
   const rot = (p.rotation ?? 0) * 90;
   return (
     <g transform={rot ? `rotate(${rot} ${S / 2} ${S / 2})` : undefined} class={`piece-glyph${p.locked ? ' is-locked' : ''}`}>
@@ -79,11 +75,6 @@ export function PieceGlyph(p: PieceGlyphProps) {
           <rect x={8} y={8} width={S - 16} height={S - 16} fill="none" stroke="var(--turmeric)" stroke-width={3} />
           <circle cx={S / 2} cy={S / 2} r={22} fill="none" stroke="var(--turmeric)" stroke-width={3} />
           <circle cx={S / 2} cy={S / 2} r={8} fill="var(--turmeric)" />
-          {p.faceDownLabel && (
-            <text x={S / 2} y={S - 14} text-anchor="middle" font-size={13} fill="#f4ead5" font-weight={700}>
-              {p.faceDownLabel}
-            </text>
-          )}
         </g>
       ) : (
         <g clip-path={`url(#c${clip})`}>
