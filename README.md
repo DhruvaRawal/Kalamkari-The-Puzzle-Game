@@ -11,7 +11,7 @@ design wins.
 * **Nearby** (Android app only): the same multiplayer over Wi-Fi or a hotspot, with one phone as the
   host. The app is built from this repo by the separate Android repo; see [Architecture](docs/ARCHITECTURE.md#3-transports).
 
-Docs: [Rules](docs/RULES.md) · [Architecture](docs/ARCHITECTURE.md) · [Privacy](docs/PRIVACY.md)
+Docs: [Rules](docs/RULES.md) · [Architecture](docs/ARCHITECTURE.md) · [Privacy](https://github.com/DhruvaRawal/Privacy-Policies/blob/main/kalamkari/PRIVACY.md)
 
 ## Requirements
 
