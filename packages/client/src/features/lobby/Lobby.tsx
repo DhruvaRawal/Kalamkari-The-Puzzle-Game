@@ -90,89 +90,133 @@ function LocalSetup() {
   );
 }
 
-function OnlineSetup() {
-  const [name, setName] = useSavedName();
-  const [code, setCode] = useState('');
-  const [settings, setSettings] = useState<GameSettings>({});
-  const go = (fn: (t: WebSocketTransport) => void) => {
-    if (!name.trim()) return showToast('Enter your name first.', 'error');
-    const t = new WebSocketTransport();
-    connect(t);
-    fn(t);
-  };
+type NetPage = 'choose' | 'host' | 'join';
+
+/** Online (website) or Nearby (Android app): first choose Host or Join, each on its own page. */
+function NetworkPlay({ lan }: { lan: LanBridge | null }) {
+  const [page, setPage] = useState<NetPage>('choose');
+  const back = () => setPage('choose');
+  if (page === 'host') return lan ? <NearbyHost bridge={lan} onBack={back} /> : <OnlineHost onBack={back} />;
+  if (page === 'join') return lan ? <NearbyJoin bridge={lan} onBack={back} /> : <OnlineJoin onBack={back} />;
   return (
     <div class="card lobby-card">
-      <h2>Online</h2>
-      <p class="muted">Each player uses their own device. Share the room code.</p>
-      <label class="field">
-        Your name
-        <input value={name} maxLength={24} placeholder="e.g. Meera" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-      </label>
-      <form
-        class="join-row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          go((t) => t.join(code, name.trim()));
-        }}
-      >
-        <label class="field">
-          Room code
-          <input
-            value={code}
-            maxLength={4}
-            autoCapitalize="characters"
-            placeholder="ABCD"
-            onInput={(e) => setCode((e.target as HTMLInputElement).value.toUpperCase())}
-          />
-        </label>
-        <button class="btn" type="submit" disabled={code.trim().length !== 4}>
-          Join
+      <h2>{lan ? 'Nearby' : 'Online'}</h2>
+      <p class="muted">
+        {lan
+          ? 'Each player uses their own phone, on the same Wi-Fi or hotspot. One player hosts.'
+          : 'Each player uses their own device. One player hosts and shares the room code.'}
+      </p>
+      <div class="mode-choices">
+        <button class="btn btn--primary btn--large mode-choice" onClick={() => setPage('host')}>
+          Host a game
+          <span class="mode-choice-note">{lan ? 'Start a game the others can find' : 'Create a room and share its code'}</span>
         </button>
-      </form>
-      <div class="divider">
-        <span>or</span>
+        <button class="btn btn--large mode-choice" onClick={() => setPage('join')}>
+          Join a game
+          <span class="mode-choice-note">{lan ? 'Find a game on this network' : 'Enter the code from the host'}</span>
+        </button>
       </div>
+    </div>
+  );
+}
+
+/** Title row of a Host / Join page, with a way back to the choice. */
+function PageHead({ title, onBack }: { title: string; onBack: () => void }) {
+  return (
+    <div class="card-head">
+      <h2>{title}</h2>
+      <button class="btn btn--small btn--ghost" onClick={onBack}>
+        ← Back
+      </button>
+    </div>
+  );
+}
+
+function NameField({ name, setName }: { name: string; setName: (v: string) => void }) {
+  return (
+    <label class="field">
+      Your name
+      <input value={name} maxLength={24} placeholder="e.g. Meera" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
+    </label>
+  );
+}
+
+function RoomCodeField({ code, setCode, class: cls }: { code: string; setCode: (v: string) => void; class?: string }) {
+  return (
+    <label class={`field${cls ? ` ${cls}` : ''}`}>
+      Room code
+      <input
+        value={code}
+        maxLength={4}
+        autoCapitalize="characters"
+        placeholder="ABCD"
+        onInput={(e) => setCode((e.target as HTMLInputElement).value.toUpperCase())}
+      />
+    </label>
+  );
+}
+
+/** True if a name was entered; otherwise says so. */
+const hasName = (name: string) => {
+  if (name.trim()) return true;
+  showToast('Enter your name first.', 'error');
+  return false;
+};
+
+function onlineConnect(name: string, fn: (t: WebSocketTransport) => void) {
+  if (!hasName(name)) return;
+  const t = new WebSocketTransport();
+  connect(t);
+  fn(t);
+}
+
+function OnlineHost({ onBack }: { onBack: () => void }) {
+  const [name, setName] = useSavedName();
+  const [settings, setSettings] = useState<GameSettings>({});
+  return (
+    <div class="card lobby-card">
+      <PageHead title="Host a game" onBack={onBack} />
+      <NameField name={name} setName={setName} />
       <SettingsFields value={settings} onChange={setSettings} />
-      <button class="btn btn--primary btn--large" onClick={() => go((t) => t.create(name.trim(), settings))}>
+      <button class="btn btn--primary btn--large" onClick={() => onlineConnect(name, (t) => t.create(name.trim(), settings))}>
         Create room
       </button>
     </div>
   );
 }
 
-/**
- * Local-network play (the Android app): one phone hosts, the others on the same Wi-Fi or hotspot
- * find it under "Nearby" or join by address. Everything after joining is the same as online.
- */
-function NearbySetup({ bridge }: { bridge: LanBridge }) {
+function OnlineJoin({ onBack }: { onBack: () => void }) {
   const [name, setName] = useSavedName();
-  const [games, setGames] = useState<LanGame[]>([]);
-  const [address, setAddress] = useState('');
   const [code, setCode] = useState('');
+  return (
+    <form
+      class="card lobby-card"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onlineConnect(name, (t) => t.join(code, name.trim()));
+      }}
+    >
+      <PageHead title="Join a game" onBack={onBack} />
+      <NameField name={name} setName={setName} />
+      <RoomCodeField code={code} setCode={setCode} />
+      <p class="muted">Rejoining a game you left? Use the same name as before to get your seat back.</p>
+      <button class="btn btn--primary btn--large" type="submit" disabled={code.trim().length !== 4}>
+        Join
+      </button>
+    </form>
+  );
+}
+
+/*
+ * Local-network play (the Android app): one phone hosts, the others on the same Wi-Fi or hotspot
+ * find it on the Join page or join by address. Everything after joining is the same as online.
+ */
+function NearbyHost({ bridge, onBack }: { bridge: LanBridge; onBack: () => void }) {
+  const [name, setName] = useSavedName();
   const [settings, setSettings] = useState<GameSettings>({});
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => bridge.discover(setGames), [bridge]);
-
-  const named = () => {
-    if (name.trim()) return true;
-    showToast('Enter your name first.', 'error');
-    return false;
-  };
-  const join = (host: string, port: number, roomCode: string) => {
-    if (!named()) return;
-    const t = new WebSocketTransport(lanUrl(host, port, WS_PATH));
-    connect(t);
-    t.join(roomCode, name.trim());
-  };
-  const joinByAddress = (e: Event) => {
-    e.preventDefault();
-    const addr = parseLanAddress(address);
-    if (!addr) return showToast('Enter the address shown on the host’s screen, like 192.168.1.5:8787.', 'error');
-    join(addr.host, addr.port, code);
-  };
   const host = async () => {
-    if (!named() || busy) return;
+    if (!hasName(name) || busy) return;
     setBusy(true);
     try {
       const url = await startLanHost(bridge, name.trim());
@@ -186,15 +230,44 @@ function NearbySetup({ bridge }: { bridge: LanBridge }) {
       setBusy(false);
     }
   };
+  return (
+    <div class="card lobby-card">
+      <PageHead title="Host a game" onBack={onBack} />
+      <NameField name={name} setName={setName} />
+      <SettingsFields value={settings} onChange={setSettings} />
+      <button class="btn btn--primary btn--large" disabled={busy} onClick={host}>
+        {busy ? 'Starting…' : 'Host game'}
+      </button>
+    </div>
+  );
+}
+
+function NearbyJoin({ bridge, onBack }: { bridge: LanBridge; onBack: () => void }) {
+  const [name, setName] = useSavedName();
+  const [games, setGames] = useState<LanGame[]>([]);
+  const [address, setAddress] = useState('');
+  const [code, setCode] = useState('');
+
+  // Only look for games while this page is open.
+  useEffect(() => bridge.discover(setGames), [bridge]);
+
+  const join = (host: string, port: number, roomCode: string) => {
+    if (!hasName(name)) return;
+    const t = new WebSocketTransport(lanUrl(host, port, WS_PATH));
+    connect(t);
+    t.join(roomCode, name.trim());
+  };
+  const joinByAddress = (e: Event) => {
+    e.preventDefault();
+    const addr = parseLanAddress(address);
+    if (!addr) return showToast('Enter the address shown on the host’s screen, like 192.168.1.5:8787.', 'error');
+    join(addr.host, addr.port, code);
+  };
 
   return (
     <div class="card lobby-card">
-      <h2>Nearby</h2>
-      <p class="muted">Each player uses their own phone, on the same Wi-Fi or hotspot. One player hosts.</p>
-      <label class="field">
-        Your name
-        <input value={name} maxLength={24} placeholder="e.g. Meera" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
-      </label>
+      <PageHead title="Join a game" onBack={onBack} />
+      <NameField name={name} setName={setName} />
       <fieldset>
         <legend>Games nearby</legend>
         {games.length ? (
@@ -222,29 +295,13 @@ function NearbySetup({ bridge }: { bridge: LanBridge }) {
               Host address
               <input value={address} inputMode="url" placeholder="192.168.1.5:8787" onInput={(e) => setAddress((e.target as HTMLInputElement).value)} />
             </label>
-            <label class="field lan-code">
-              Room code
-              <input
-                value={code}
-                maxLength={4}
-                autoCapitalize="characters"
-                placeholder="ABCD"
-                onInput={(e) => setCode((e.target as HTMLInputElement).value.toUpperCase())}
-              />
-            </label>
+            <RoomCodeField code={code} setCode={setCode} class="lan-code" />
             <button class="btn" type="submit" disabled={!address.trim() || code.trim().length !== 4}>
               Join
             </button>
           </form>
         </details>
       </fieldset>
-      <div class="divider">
-        <span>or</span>
-      </div>
-      <SettingsFields value={settings} onChange={setSettings} />
-      <button class="btn btn--primary btn--large" disabled={busy} onClick={host}>
-        {busy ? 'Starting…' : 'Host a game'}
-      </button>
     </div>
   );
 }
@@ -363,7 +420,7 @@ export function Lobby() {
           {lan ? 'Nearby' : 'Online'}
         </button>
       </div>
-      {tab === 'local' ? <LocalSetup /> : lan ? <NearbySetup bridge={lan} /> : <OnlineSetup />}
+      {tab === 'local' ? <LocalSetup /> : <NetworkPlay lan={lan} />}
       <details class="card rules-summary">
         <summary>How to play</summary>
         <ul>

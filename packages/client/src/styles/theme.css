@@ -202,6 +202,11 @@ legend { font-weight: 700; padding: 0 0.3rem; }
 .divider { display: flex; align-items: center; gap: 0.6rem; color: var(--ink-soft); }
 .divider::before, .divider::after { content: ''; flex: 1; border-top: 1px dashed var(--line); }
 .room-code { font-family: ui-monospace, Consolas, monospace; letter-spacing: 0.2em; background: var(--cream); padding: 0.1rem 0.5rem; border-radius: 8px; border: 2px dashed var(--madder); }
+/* Online / Nearby: Host or Join, each a large button with a one-line note. */
+.mode-choices { display: grid; gap: 0.7rem; }
+.mode-choice { display: grid; justify-items: center; gap: 0.15rem; min-height: 72px; }
+.mode-choice-note { font-size: 0.85rem; font-weight: 400; opacity: 0.85; }
+.lobby-card .card-head h2 { margin: 0; }
 .lobby-players { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.4rem; }
 .lobby-players li { padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .lobby-players li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; min-height: 48px; }

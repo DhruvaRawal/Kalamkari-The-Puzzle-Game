@@ -43,7 +43,7 @@ npm run dev:server
 npm run dev
 ```
 
-Choose **Online**, create a room, and share the code. Other devices on your network can open
+Choose **Online**, then **Host a game** to create a room and share its code; the others choose **Join a game** and enter it. Other devices on your network can open
 `http://<your-ip>:5173`. To play against the computer, press **+ Add bot** in the waiting room. Each
 bot gets a random "BOT" name and a difficulty dropdown; ✕ removes it.
 
