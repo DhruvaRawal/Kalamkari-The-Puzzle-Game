@@ -138,6 +138,31 @@ describe('rooms', () => {
     b2.close();
   });
 
+  it('lets a player who left rejoin their seat by joining with the same name', async () => {
+    const { a, b, wa, wb } = await setupGame();
+    const offline = a.next('state', (m) => m.view.players.some((p) => p.id === wb.playerId && !p.connected));
+    b.send({ t: 'leave' });
+    await offline;
+
+    const c = new Client();
+    await c.ready;
+    // A seat someone is still using can't be taken by borrowing their name.
+    const taken = c.next('error');
+    c.send({ t: 'join', code: wa.code, name: 'asha' });
+    expect((await taken).code).toBe('NAME_IN_USE');
+
+    const online = a.next('state', (m) => m.view.players.some((p) => p.id === wb.playerId && p.connected));
+    const back = c.next('welcome');
+    const seat = c.next('state');
+    c.send({ t: 'join', code: wa.code, name: ' bala ' });
+    expect((await back).playerId).toBe(wb.playerId);
+    const view = (await seat).view;
+    expect(view.viewerId).toBe(wb.playerId);
+    expect(view.me!.hand.length).toBeGreaterThan(0);
+    await online;
+    [a, b, c].forEach((x) => x.close());
+  });
+
   it('closes auctions on the server timer', async () => {
     const { a, b, wa } = await setupGame();
     const view = a.lastView();

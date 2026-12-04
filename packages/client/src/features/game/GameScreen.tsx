@@ -1,3 +1,4 @@
+import { useStoredState } from '../../hooks/useStoredState';
 import { useGameFullscreen } from '../../platform/fullscreen';
 import { availableActions, type HandPieceView, type PieceId, type PlayerView, type Slot } from '@kalamkari/shared';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
@@ -31,23 +32,10 @@ const DEFAULT_OPACITY = 0.2;
 
 /** How strongly the design shows through the empty board. A per-device preference, not game state. */
 function useDesignOpacity(): [number, (v: number) => void] {
-  const [value, setValue] = useState(() => {
-    try {
-      const v = Number(localStorage.getItem(OPACITY_KEY));
-      return localStorage.getItem(OPACITY_KEY) !== null && v >= 0 && v <= 1 ? v : DEFAULT_OPACITY;
-    } catch {
-      return DEFAULT_OPACITY;
-    }
+  return useStoredState(OPACITY_KEY, DEFAULT_OPACITY, (raw) => {
+    const v = Number(raw);
+    return raw.trim() !== '' && v >= 0 && v <= 1 ? v : null;
   });
-  const set = (v: number) => {
-    setValue(v);
-    try {
-      localStorage.setItem(OPACITY_KEY, String(v));
-    } catch {
-      /* private mode: keep it for this session only */
-    }
-  };
-  return [value, set];
 }
 
 /** Cell size for tray pieces, by viewport width. */

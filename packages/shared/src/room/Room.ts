@@ -64,10 +64,19 @@ export class Room {
   }
 
   join(name: string, conn: Connection): Member | RoomError {
-    if (this.game) return err('ROOM_STARTED', 'That game has already started.');
-    if (this.members.length >= defaultGameConfig.maxPlayers) return err('ROOM_FULL', 'That room is full.');
     // "BOT " marks computer players, so people can't take it.
     const clean = name.trim().replace(/^bot\s+/i, '').slice(0, 24) || `Player ${this.members.length + 1}`;
+    // Someone who left (or lost their connection) comes back to their own seat by joining again with
+    // the same name. Only a seat nobody is using can be taken this way.
+    const same = this.humans.find((m) => m.name.toLowerCase() === clean.toLowerCase());
+    if (same && !same.conn) return this.resume(same.token, conn);
+    if (this.game) {
+      return same
+        ? err('NAME_IN_USE', `${same.name} is already playing in that game.`)
+        : err('ROOM_STARTED', 'That game has already started. To rejoin it, use the name you played with.');
+    }
+    if (same) return err('NAME_IN_USE', `Someone called ${same.name} is already in that room. Pick another name.`);
+    if (this.members.length >= defaultGameConfig.maxPlayers) return err('ROOM_FULL', 'That room is full.');
     const member: Member = { id: newId(), name: clean, token: newToken(), conn };
     this.members.push(member);
     this.hostId ??= member.id;

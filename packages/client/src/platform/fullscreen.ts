@@ -27,6 +27,8 @@ declare global {
 const native = () => window.kalamkariFullscreen;
 const isTouchDevice = () => window.matchMedia?.('(pointer: coarse)').matches ?? false;
 const webSupported = () => !!document.documentElement.requestFullscreen && document.fullscreenEnabled !== false;
+/** Lets the page keep its top bar clear of the camera hole and rounded corners (theme.css --edge-*). */
+const markFullscreen = (on: boolean) => document.documentElement.classList.toggle('is-fullscreen', on);
 
 /**
  * Goes fullscreen for the game (once the player first touches the screen, if the browser needs a
@@ -37,8 +39,11 @@ export function useGameFullscreen(): void {
   useEffect(() => {
     const bridge = native();
     if (bridge) {
-      void bridge.enter().catch(() => {});
-      return () => void bridge.exit().catch(() => {});
+      void bridge.enter().then(() => markFullscreen(true), () => {});
+      return () => {
+        markFullscreen(false);
+        void bridge.exit().catch(() => {});
+      };
     }
     if (!isTouchDevice() || !webSupported()) return;
 
@@ -56,6 +61,7 @@ export function useGameFullscreen(): void {
         });
     };
     const onChange = () => {
+      markFullscreen(!!document.fullscreenElement);
       // Left with Back (or the browser's own control): respect it for the rest of this game.
       if (!document.fullscreenElement && entered) {
         wanted = false;
@@ -73,6 +79,7 @@ export function useGameFullscreen(): void {
       wanted = false;
       stopListening();
       document.removeEventListener('fullscreenchange', onChange);
+      markFullscreen(false);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
     };
   }, []);

@@ -94,9 +94,21 @@ body {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' viewBox='0 0 72 72'%3E%3Cg fill='none' stroke='%23d9a441' stroke-opacity='.07' stroke-width='1.5'%3E%3Ccircle cx='36' cy='36' r='9'/%3E%3Cpath d='M36 18c5 6 5 12 0 18c-5-6-5-12 0-18zM36 54c5-6 5-12 0-18c-5 6-5 12 0 18zM18 36c6-5 12-5 18 0c-6 5-12 5-18 0zM54 36c-6-5-12-5-18 0c6 5 12 5 18 0z'/%3E%3C/g%3E%3Cg fill='%239dbbe6' fill-opacity='.06'%3E%3Ccircle cx='0' cy='0' r='3'/%3E%3Ccircle cx='72' cy='0' r='3'/%3E%3Ccircle cx='0' cy='72' r='3'/%3E%3Ccircle cx='72' cy='72' r='3'/%3E%3C/g%3E%3C/svg%3E");
 }
 
+/*
+ * How far the top bar and the corner buttons stay from the screen edges: the phone's safe area
+ * (camera hole, notch, status bar). In fullscreen the status bar is gone and nothing reports the
+ * screen's rounded corners, so keep a little extra room there.
+ */
+:root { --edge-top: env(safe-area-inset-top, 0px); --edge-left: env(safe-area-inset-left, 0px); --edge-right: env(safe-area-inset-right, 0px); }
+:root.is-fullscreen {
+  --edge-top: max(env(safe-area-inset-top, 0px), 36px);
+  --edge-left: max(env(safe-area-inset-left, 0px), 12px);
+  --edge-right: max(env(safe-area-inset-right, 0px), 12px);
+}
+
 /* Theme toggle: always in the top-right corner. */
 .theme-toggle {
-  position: fixed; top: max(0.5rem, env(safe-area-inset-top)); right: max(0.5rem, env(safe-area-inset-right)); z-index: 96;
+  position: fixed; top: calc(var(--edge-top) + 0.5rem); right: calc(var(--edge-right) + 0.5rem); z-index: 96;
   width: 44px; height: 44px; display: grid; place-items: center; padding: 0;
   border-radius: 50%; border: 2px solid var(--turmeric); background: var(--paper); color: var(--ink);
   box-shadow: var(--shadow); cursor: pointer;
@@ -104,7 +116,7 @@ body {
 .theme-toggle:hover { background: var(--btn-hover); }
 .theme-toggle svg { width: 22px; height: 22px; }
 /* Keep the sticky turn banner's buttons clear of the toggle. */
-.turn-banner { padding-right: calc(0.9rem + 48px) !important; }
+.turn-banner { padding-right: calc(0.9rem + 48px + var(--edge-right)) !important; }
 
 h1, h2, h3, .card-title { font-family: Georgia, 'Times New Roman', serif; color: var(--madder-dark); }
 h1 { font-size: clamp(2.2rem, 8vw, 3.6rem); margin: 0; letter-spacing: 0.04em; }
@@ -246,6 +258,7 @@ legend { font-weight: 700; padding: 0 0.3rem; }
   display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; justify-content: space-between;
   background: var(--indigo-fill); color: var(--on-fill); border-radius: var(--radius); padding: 0.6rem 0.9rem; box-shadow: var(--shadow);
   border-bottom: 4px solid var(--turmeric);
+  padding-top: calc(0.6rem + var(--edge-top)); padding-left: calc(0.9rem + var(--edge-left));
 }
 .turn-banner.is-mine { background: var(--madder-fill); }
 .turn-status { display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; align-items: baseline; }
@@ -425,7 +438,7 @@ legend { font-weight: 700; padding: 0 0.3rem; }
 .toast--warning { background: var(--warn-fill); }
 .toast--success { background: var(--leaf-fill); }
 @keyframes pop { from { transform: translateY(8px); opacity: 0; } }
-.conn-badge { display: flex; gap: 0.5rem; align-items: center; position: fixed; top: 0.5rem; right: 3.9rem; z-index: 95; padding: 0.3rem 0.8rem; border-radius: 999px; background: var(--turmeric); color: var(--on-accent); font-weight: 700; box-shadow: var(--shadow); }
+.conn-badge { display: flex; gap: 0.5rem; align-items: center; position: fixed; top: calc(var(--edge-top) + 0.5rem); right: calc(var(--edge-right) + 3.9rem); z-index: 95; padding: 0.3rem 0.8rem; border-radius: 999px; background: var(--turmeric); color: var(--on-accent); font-weight: 700; box-shadow: var(--shadow); }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -435,14 +448,17 @@ legend { font-weight: 700; padding: 0 0.3rem; }
 @media (max-width: 600px) {
   .game { gap: 0.6rem; padding: 0.4rem 0.4rem 2rem; }
   .card { padding: 0.7rem 0.75rem; }
-  .turn-banner { padding: 0.45rem 0.6rem; gap: 0.35rem; border-radius: 0 0 var(--radius) var(--radius); margin: -0.4rem -0.4rem 0; }
+  .turn-banner {
+    padding: calc(0.45rem + var(--edge-top)) 0.6rem 0.45rem calc(0.6rem + var(--edge-left));
+    gap: 0.35rem; border-radius: 0 0 var(--radius) var(--radius); margin: -0.4rem -0.4rem 0;
+  }
   .turn-status strong { font-size: 1.05rem; }
   /* Phones: the toggle sits beside the status row; the action row below keeps the full width. */
-  .turn-banner { padding-right: 0.6rem !important; }
+  .turn-banner { padding-right: calc(0.6rem + var(--edge-right)) !important; }
   .turn-status { padding-right: 2.6rem; min-height: 34px; }
-  .theme-toggle { width: 36px; height: 36px; top: 0.3rem; right: 0.35rem; }
+  .theme-toggle { width: 36px; height: 36px; top: calc(var(--edge-top) + 0.3rem); right: calc(var(--edge-right) + 0.35rem); }
   .theme-toggle svg { width: 18px; height: 18px; }
-  .conn-badge { right: 3rem; }
+  .conn-badge { right: calc(var(--edge-right) + 3rem); }
   .turn-used { font-size: 0.78rem; }
   .turn-actions { width: 100%; flex-wrap: nowrap; gap: 0.35rem; }
   .turn-actions .btn { flex: 1 1 0; min-width: 0; min-height: 40px; padding: 0.3rem 0.4rem; font-size: 0.92rem; }

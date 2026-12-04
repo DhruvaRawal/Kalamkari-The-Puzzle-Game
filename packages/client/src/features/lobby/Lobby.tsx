@@ -1,5 +1,6 @@
 import { BOT_LEVEL_LABEL, BOT_LEVELS, defaultGameConfig, isBotLevel, WS_PATH, type GameSettings, type LobbyInfo } from '@kalamkari/shared';
 import { useEffect, useState } from 'preact/hooks';
+import { useStoredState } from '../../hooks/useStoredState';
 import { getLanBridge, lanUrl, parseLanAddress, type LanBridge, type LanGame } from '../../platform/lan';
 import { app, connect, disconnect, showToast } from '../../state/session';
 import { useStore } from '../../state/store';
@@ -8,6 +9,9 @@ import { LocalTransport } from '../../state/transport/LocalTransport';
 import { WebSocketTransport } from '../../state/transport/WebSocketTransport';
 
 const TURN_OPTIONS = [60_000, 90_000, 120_000, 300_000];
+
+/** The player's name, remembered on this device so it is filled in next time (and still editable). */
+const useSavedName = () => useStoredState('kalamkari.name', '', (raw) => raw.slice(0, 24));
 
 function SettingsFields({ value, onChange, disabled }: { value: GameSettings; onChange: (s: GameSettings) => void; disabled?: boolean }) {
   const v = { ...defaultGameConfig, ...value };
@@ -87,7 +91,7 @@ function LocalSetup() {
 }
 
 function OnlineSetup() {
-  const [name, setName] = useState('');
+  const [name, setName] = useSavedName();
   const [code, setCode] = useState('');
   const [settings, setSettings] = useState<GameSettings>({});
   const go = (fn: (t: WebSocketTransport) => void) => {
@@ -141,7 +145,7 @@ function OnlineSetup() {
  * find it under "Nearby" or join by address. Everything after joining is the same as online.
  */
 function NearbySetup({ bridge }: { bridge: LanBridge }) {
-  const [name, setName] = useState('');
+  const [name, setName] = useSavedName();
   const [games, setGames] = useState<LanGame[]>([]);
   const [address, setAddress] = useState('');
   const [code, setCode] = useState('');
