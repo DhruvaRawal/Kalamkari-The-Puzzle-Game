@@ -27,6 +27,7 @@ import { LeaveConfirm } from './LeaveConfirm';
 import { AuctionAlert, useAuctionAlert } from '../auction/AuctionAlert';
 import { OutbidAlert, useOutbidAlert } from '../auction/OutbidAlert';
 import { TurnAlert, useTurnAlert } from './TurnAlert';
+import { revealBelowBanner } from '../../utils/scroll';
 
 const OPACITY_KEY = 'kalamkari.designOpacity';
 const DEFAULT_OPACITY = 0.2;
@@ -180,6 +181,13 @@ function GameTable({ view, transport }: { view: PlayerView; transport: Transport
   const nudge = (id: PieceId, pos: TrayPos, dx: number, dy: number) =>
     tray.move(id, { x: Math.min(1, Math.max(0, pos.x + dx * 0.04)), y: Math.max(0, pos.y + dy * 12) });
 
+  // Pass & play: everyone gathers round the one screen to bid, so the boards and pieces of the player
+  // holding it stay hidden until the auction closes.
+  const hideBoards = bidders.length > 1 && !!view.auction;
+  const panelView = hideBoards && !view.config.showFixedCounts
+    ? { ...view, players: view.players.map((p) => (p.id === view.viewerId ? { ...p, handCount: null, fixedCount: null } : p)) }
+    : view;
+
   const selectedPiece = selected ? byId.get(selected) : undefined;
   const sellPiece = sellCandidate ? byId.get(sellCandidate) : undefined;
   const fixedCount = me?.fixed.length ?? 0;
@@ -195,20 +203,25 @@ function GameTable({ view, transport }: { view: PlayerView; transport: Transport
         onBuy={() => dispatch({ type: 'BUY' })}
         onSell={() => {
           setSellMode(!sellMode);
-          if (!sellMode) setAnnounce('Sell mode. Choose a piece from your tray.');
+          if (!sellMode) {
+            setAnnounce('Sell mode. Choose a piece from your tray.');
+            requestAnimationFrame(() => revealBelowBanner(document.querySelector('.tray')));
+          }
         }}
         onEndTurn={() => dispatch({ type: 'END_TURN' })}
       />
 
       <div class="side">
-        <PlayerPanel view={view} now={now} onLeave={view.phase === 'playing' ? () => setLeaving(true) : undefined} />
+        <PlayerPanel view={panelView} now={now} onLeave={view.phase === 'playing' ? () => setLeaving(true) : undefined} />
         <AuctionHouse view={view}>
           <BidPanel view={view} now={now} bidders={bidders} onBid={(playerId, amount) => dispatch({ type: 'BID', amount, playerId })} />
         </AuctionHouse>
       </div>
 
       <section class="card board-card" aria-label="Your secret board">
-        {me ? (
+        {hideBoards ? (
+          <p class="muted board-hidden">Your board and pieces are hidden until the auction ends, so the other players can't see them.</p>
+        ) : me ? (
           <>
             <div class="board-head">
               <Board layout={view.layout} designId={me.designId} mode="reference" label={`Reference picture: ${designName(me.designId)}`} class="board-thumb" />
@@ -260,7 +273,7 @@ function GameTable({ view, transport }: { view: PlayerView; transport: Transport
         )}
       </section>
 
-      {me && (
+      {me && !hideBoards && (
         <Tray
           pieces={hand}
           positions={tray.positions}
@@ -345,6 +358,7 @@ function GameTable({ view, transport }: { view: PlayerView; transport: Transport
             setSellMode(false);
             setSelected(null);
             setAnnounce('Piece sold. Auction started.');
+            requestAnimationFrame(() => revealBelowBanner(document.querySelector('.auction-house')));
           }}
         />
       )}

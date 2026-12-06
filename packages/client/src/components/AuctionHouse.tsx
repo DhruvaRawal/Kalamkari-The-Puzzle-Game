@@ -23,7 +23,7 @@ export function AuctionHouse({ view, children }: { view: PlayerView; children?: 
         <div class="auction">
           <div class="auction-piece">
             <PieceShape
-              size={64}
+              size={76}
               edges={auction.edges}
               row={0}
               col={0}

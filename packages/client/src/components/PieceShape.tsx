@@ -65,13 +65,14 @@ export function PieceGlyph(p: PieceGlyphProps) {
   const d = buildPiecePath(p.edges, S);
   const rot = (p.rotation ?? 0) * 90;
   return (
-    <g transform={rot ? `rotate(${rot} ${S / 2} ${S / 2})` : undefined} class={`piece-glyph${p.locked ? ' is-locked' : ''}`}>
+    <g transform={rot ? `rotate(${rot} ${S / 2} ${S / 2})` : undefined} class={`piece-glyph${p.locked ? ' is-locked' : ''}${p.faceDown ? ' is-face-down' : ''}`}>
       <clipPath id={`c${clip}`}>
         <path d={d} />
       </clipPath>
       {p.faceDown || !p.designId ? (
         <g clip-path={`url(#c${clip})`}>
-          <rect x={0} y={0} width={S} height={S} fill="var(--madder-fill)" />
+          {/* Covers the knobs too, which reach outside the square. */}
+          <rect x={-M} y={-M} width={PADDED} height={PADDED} fill="var(--madder-fill)" />
           <rect x={8} y={8} width={S - 16} height={S - 16} fill="none" stroke="var(--turmeric)" stroke-width={3} />
           <circle cx={S / 2} cy={S / 2} r={22} fill="none" stroke="var(--turmeric)" stroke-width={3} />
           <circle cx={S / 2} cy={S / 2} r={8} fill="var(--turmeric)" />

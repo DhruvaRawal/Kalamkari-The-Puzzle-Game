@@ -383,6 +383,8 @@ legend { font-weight: 700; padding: 0 0.3rem; }
 .piece-outline { fill: none; stroke: rgba(43, 29, 20, 0.75); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .piece-outline.is-selected { stroke: var(--focus); stroke-width: 3; }
 .piece-outline.is-hover { stroke: var(--turmeric); stroke-width: 3; }
+/* Face-down pieces (auction): a bright outline, so sockets read as notches against a dark card too. */
+.piece-glyph.is-face-down .piece-outline { stroke: var(--turmeric); stroke-width: 2.5; }
 .piece-glyph.is-locked .piece-outline { stroke: rgba(43, 29, 20, 0.25); stroke-width: 0.8; }
 .just-locked { animation: lock 0.8s ease-out; transform-box: view-box; }
 @keyframes lock {
