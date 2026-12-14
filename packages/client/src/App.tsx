@@ -1,4 +1,5 @@
 import { useEffect } from 'preact/hooks';
+import { ExitConfirm } from './components/ExitConfirm';
 import { ThemeToggle } from './components/ThemeToggle';
 import { GameScreen } from './features/game/GameScreen';
 import { Lobby, WaitingRoom } from './features/lobby/Lobby';
@@ -68,6 +69,7 @@ export function App() {
       <ConnectionBadge />
       {screen}
       <Toast />
+      <ExitConfirm />
     </>
   );
 }
