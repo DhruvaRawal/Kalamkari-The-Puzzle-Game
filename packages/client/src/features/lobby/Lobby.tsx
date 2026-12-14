@@ -1,7 +1,9 @@
 import { BOT_LEVEL_LABEL, BOT_LEVELS, defaultGameConfig, isBotLevel, WS_PATH, type GameSettings, type LobbyInfo } from '@kalamkari/shared';
 import { useEffect, useState } from 'preact/hooks';
 import { useStoredState } from '../../hooks/useStoredState';
+import { useUpdateAvailable } from '../../platform/appUpdate';
 import { getLanBridge, lanUrl, parseLanAddress, type LanBridge, type LanGame } from '../../platform/lan';
+import { UpdatePrompt } from './UpdatePrompt';
 import { app, connect, disconnect, showToast } from '../../state/session';
 import { useStore } from '../../state/store';
 import { lanHost, startLanHost, stopLanHost } from '../../state/transport/LanHost';
@@ -401,10 +403,25 @@ export function WaitingRoom({ transport, lobby }: { transport: WebSocketTranspor
   );
 }
 
+/** The app offers a new version once per launch, not every time the lobby shows. */
+let updateOfferedThisLaunch = false;
+
 export function Lobby() {
   const [tab, setTab] = useState<'local' | 'online'>('local');
   // In the Android app the native shell provides LAN play, which replaces online play.
   const lan = getLanBridge();
+  // Only the Android app can be out of date; on the web this stays false.
+  const updateAvailable = useUpdateAvailable();
+  const [updatePrompt, setUpdatePrompt] = useState<'launch' | 'nearby' | null>(null);
+  useEffect(() => {
+    if (!updateAvailable || updateOfferedThisLaunch) return;
+    updateOfferedThisLaunch = true;
+    setUpdatePrompt('launch');
+  }, [updateAvailable]);
+  // Phones on different versions can't play Nearby together, so an old version must update first.
+  const nearbyLocked = !!lan && updateAvailable;
+  const openNetwork = () => (nearbyLocked ? setUpdatePrompt('nearby') : setTab('online'));
+  const shown = nearbyLocked ? 'local' : tab;
   return (
     <main class="lobby">
       <div class="hero">
@@ -413,14 +430,15 @@ export function Lobby() {
         <p class="tagline">Bid, barter and piece together your secret hand-painted design.</p>
       </div>
       <div class="tabs" role="tablist" aria-label="Game mode">
-        <button role="tab" aria-selected={tab === 'local'} class={`tab${tab === 'local' ? ' is-active' : ''}`} onClick={() => setTab('local')}>
+        <button role="tab" aria-selected={shown === 'local'} class={`tab${shown === 'local' ? ' is-active' : ''}`} onClick={() => setTab('local')}>
           This device
         </button>
-        <button role="tab" aria-selected={tab === 'online'} class={`tab${tab === 'online' ? ' is-active' : ''}`} onClick={() => setTab('online')}>
+        <button role="tab" aria-selected={shown === 'online'} class={`tab${shown === 'online' ? ' is-active' : ''}`} onClick={openNetwork}>
           {lan ? 'Nearby' : 'Online'}
         </button>
       </div>
-      {tab === 'local' ? <LocalSetup /> : <NetworkPlay lan={lan} />}
+      {shown === 'local' ? <LocalSetup /> : <NetworkPlay lan={lan} />}
+      {updatePrompt && <UpdatePrompt reason={updatePrompt} onLater={() => setUpdatePrompt(null)} />}
       <details class="card rules-summary">
         <summary>How to play</summary>
         <ul>
